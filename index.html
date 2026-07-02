@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full antialiased">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>My Moving Sale Marketplace</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        body { font-family: ui-sans-serif, system-ui, sans-serif; }
+    </style>
+</head>
+<body class="min-h-full flex flex-col bg-slate-50 text-slate-900">
+
+    <!-- HEADER -->
+    <header class="border-b border-slate-200 bg-white/80 backdrop-blur sticky top-0 z-10">
+        <div class="mx-auto w-full max-w-5xl px-5 h-16 flex items-center justify-between">
+            <a class="text-xl font-semibold tracking-tight" href="#">Marketplace</a>
+            <span class="text-sm font-medium text-slate-500 rounded-full bg-slate-100 px-3 py-1" id="item-count">0 items remaining</span>
+        </div>
+    </header>
+
+    <!-- MAIN APP WRAPPER -->
+    <main class="mx-auto w-full max-w-5xl px-5 py-8 flex-1">
+        
+        <!-- INTRO BANNER -->
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold tracking-tight text-slate-900">Moving & Garage Sale</h1>
+            <p class="text-slate-500 mt-1 text-base">Local pickup only. Click any listing to view item details, condition, and contact info.</p>
+            <div class="mt-3 inline-flex items-center gap-2 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold px-3 py-1">
+                <span class="flex h-2 w-2 rounded-full bg-emerald-500"></span>
+                Everything remaining is open to reasonable offers!
+            </div>
+        </div>
+
+        <!-- CATEGORY FILTERS -->
+        <div class="mb-6 flex flex-wrap gap-2" id="category-filters"></div>
+
+        <!-- CONTROLS -->
+        <div class="mb-6 flex items-center justify-between gap-3 border-t border-slate-200 pt-4">
+            <button id="toggle-sold" class="flex items-center gap-2 text-sm text-slate-500 hover:text-slate-900 cursor-pointer font-medium">
+                <span id="toggle-bg" class="relative inline-block h-4 w-7 rounded-full transition-colors bg-emerald-600">
+                    <span id="toggle-dot" class="absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all left-3.5"></span>
+                </span>
+                Hide sold items
+            </button>
+            
+            <div class="flex items-center gap-1 text-sm">
+                <span class="text-slate-400 font-medium mr-1">Sort:</span>
+                <select id="sort-select" class="bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-slate-700 cursor-pointer font-medium outline-none focus:border-emerald-600">
+                    <option value="newest">Recently Added</option>
+                    <option value="price-desc">Price: High to Low</option>
+                    <option value="price-asc">Price: Low to High</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- PRODUCT CATALOG GRID -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-6" id="items-grid"></div>
+    </main>
+
+    <!-- PRODUCT DETAILS MODAL -->
+    <div id="product-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+        <!-- Dimmed Backdrop Overlay -->
+        <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-xs" onclick="closeProductPage()"></div>
+        
+        <!-- Modal Card Panel -->
+        <div class="relative bg-white w-full max-w-3xl rounded-2xl shadow-xl overflow-hidden flex flex-col md:flex-row max-h-[90vh] md:max-h-[80vh] z-10">
+            <!-- Close Button -->
+            <button onclick="closeProductPage()" class="absolute top-4 right-4 z-20 bg-white/90 hover:bg-white text-slate-700 p-2 rounded-full border border-slate-200 shadow-sm cursor-pointer transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-4 h-4"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+
+            <!-- Product Image Column -->
+            <div class="w-full md:w-1/2 bg-slate-100 relative aspect-square md:aspect-auto">
+                <img id="modal-image" src="" alt="" class="w-full h-full object-cover" />
+                <div id="modal-badge-container"></div>
+            </div>
+
+            <!-- Product Text Info Column -->
+            <div class="w-full md:w-1/2 p-6 flex flex-col justify-between overflow-y-auto">
+                <div>
+                    <span id="modal-category" class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Category</span>
+                    <h2 id="modal-title" class="text-2xl font-bold text-slate-900 mt-1 tracking-tight">Product Title</h2>
+                    
+                    <div class="mt-3 flex items-baseline gap-2">
+                        <span id="modal-sale-price" class="text-2xl font-bold text-emerald-600">$00</span>
+                        <span id="modal-original-price" class="text-sm text-slate-400 line-through font-medium"></span>
+                    </div>
+
+                    <div class="mt-4 pt-4 border-t border-slate-100">
+                        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wide">Condition</h4>
+                        <p id="modal-condition" class="text-sm font-semibold text-slate-700 mt-1">Excellent</p>
+                    </div>
+
+                    <div class="mt-4 pt-4 border-t border-slate-100">
+                        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wide">Description</h4>
+                        <p id="modal-description" class="text-sm text-slate-600 mt-1 leading-relaxed">Description.</p>
+                    </div>
+                </div>
+
+                <!-- Action Button Controls -->
+                <div class="mt-8 pt-4 border-t border-slate-100 space-y-2" id="modal-action-box"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DATA MATRIX & ENGINE -->
+    <script>
+        // ==========================================
+        //  YOUR PHONE NUMBER CONFIGURATION
+        // ==========================================
+        const PHONE_NUMBER = "9185550199"; // Numbers only, no dashes or spaces
+
+        // ==========================================
+        //  YOUR MASTER INVENTORY LIST
+        // ==========================================
+        const myItems = [
+            {
+                id: "item-1",
+                title: "Dining table + chairs",
+                category: "Furniture",
+                originalPrice: 125,
+                salePrice: 100,
+                condition: "Like New (Minor surface scuffs)",
+                image: "https://images.unsplash.com/photo-1577140917170-285929fb55b7?w=800&auto=format&fit=crop",
+                description: "Herringbone wood top with a black iron pedestal base, seats up to 6 comfortably. Includes a matching mix of 4 mid-century style black and white dining accent chairs.",
+                status: "available", // Options: "available", "pending", "sold"
+                dateAdded: "2026-06-23"
+            },
+            {
+                id: "item-2",
+                title: "Anker 3-in-1 Charging Station",
+                category: "Electronics",
+                originalPrice: 45, 
+                salePrice: 20,
+                condition: "Excellent - Fully functional",
+                image: "https://images.unsplash.com/photo-1622445262465-2481c4574875?w=800&auto=format&fit=crop",
+                description: "Magnetic folding multi-charger base. Charges your smartphone, smart watch, and wireless earbud cases simultaneously.",
+                status: "sold", 
+                dateAdded: "2026-07-01"
+            },
+            {
+                id: "item-3",
+                title: "Gold wire file basket",
+                category: "Home Decor",
+                originalPrice: null, 
+                salePrice: 12,
+                condition: "Brand New in Box",
+                image: "https://images.unsplash.com/photo-1544816155-12df9643f363?w=800&auto=format&fit=crop",
+                description: "Brushed gold architectural wire file organizer — holds standard hanging folders beautifully.",
+                status: "pending",
+                dateAdded: "2026-07-02"
+            }
+        ];
+
+        // ==========================================
+        //  ENGINE CODE
+        // ==========================================
+        let hideSold = true;
+        let currentCategory = 'all';
+
+        const itemsGrid = document.getElementById('items-grid');
+        const filtersContainer = document.getElementById('category-filters');
+        const categories = ['all', ...new Set(myItems.map(item => item.category))];
+
+        function renderFilters() {
+            filtersContainer.innerHTML = categories.map(cat => {
+                const isActive = cat === currentCategory;
+                return `
+                    <button class="shrink-0 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors cursor-pointer ${isActive ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-900'}" onclick="setCategory('${cat}')">
+                        ${cat === 'all' ? 'All Items' : cat}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderItems() {
+            let filteredItems = myItems.filter(item => {
+                if (currentCategory !== 'all' && item.category !== currentCategory) return false;
+                if (hideSold && item.status === 'sold') return false;
+                return true;
+            });
+
+            const sortBy = document.getElementById('sort-select').value;
+            filteredItems.sort((a, b) => {
+                if (sortBy === 'price-asc') return a.salePrice - b.salePrice;
+                if (sortBy === 'price-desc') return b.salePrice - a.salePrice;
+                return new Date(b.dateAdded) - new Date(a.dateAdded);
+            });
+
+            document.getElementById('item-count').innerText = `${myItems.filter(i => i.status !== 'sold').length} items remaining`;
+
+            itemsGrid.innerHTML = filteredItems.map(item => {
+                const isSold = item.status === 'sold';
+                const isPending = item.status === 'pending';
+                
+                let badge = '';
+                if (isSold) badge = `<span class="absolute top-3 right-3 rounded-full bg-slate-800/90 text-white text-[11px] font-bold tracking-wide uppercase px-2.5 py-1 backdrop-blur-xs">Sold</span>`;
+                if (isPending) badge = `<span class="absolute top-3 right-3 rounded-full bg-amber-500 text-white text-[11px] font-bold tracking-wide uppercase px-2.5 py-1">Pending</span>`;
+
+                return `
+                    <div class="group flex flex-col rounded-xl border border-slate-200 bg-white overflow-hidden hover:shadow-md transition-all cursor-pointer" onclick="openProductPage('${item.id}')">
+                        <div class="relative aspect-square bg-slate-100 shrink-0 overflow-hidden">
+                            <img src="${item.image}" class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 ${isSold ? 'opacity-40' : ''}"/>
+                            ${badge}
+                        </div>
+                        <div class="p-4 flex-1 flex flex-col justify-between ${isSold ? 'opacity-50' : ''}">
+                            <div>
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">${item.category}</span>
+                                <h3 class="font-semibold text-slate-900 leading-tight mt-0.5 line-clamp-1 group-hover:text-emerald-600 transition-colors">${item.title}</h3>
+                            </div>
+                            <div class="mt-3 flex items-baseline justify-between gap-2">
+                                <span class="text-sm font-bold text-slate-900">$${item.salePrice}</span>
+                                ${item.originalPrice ? `<span class="text-xs text-slate-400 line-through font-medium">$${item.originalPrice}</span>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.openProductPage = (id) => {
+            const item = myItems.find(i => i.id === id);
+            if (!item) return;
+
+            document.getElementById('modal-image').src = item.image;
+            document.getElementById('modal-category').innerText = item.category;
+            document.getElementById('modal-title').innerText = item.title;
+            document.getElementById('modal-sale-price').innerText = `$${item.salePrice}`;
+            document.getElementById('modal-original-price').innerText = item.originalPrice ? `$${item.originalPrice}` : '';
+            document.getElementById('modal-condition').innerText = item.condition || "Used / Good Condition";
+            document.getElementById('modal-description').innerText = item.description;
+
+            const badgeContainer = document.getElementById('modal-badge-container');
+            badgeContainer.innerHTML = '';
+            if (item.status === 'sold') {
+                badgeContainer.innerHTML = `<span class="absolute top-4 left-4 rounded-full bg-slate-800 text-white text-xs font-bold tracking-wide uppercase px-3 py-1 shadow">Sold Out</span>`;
+            } else if (item.status === 'pending') {
+                badgeContainer.innerHTML = `<span class="absolute top-4 left-4 rounded-full bg-amber-500 text-white text-xs font-bold tracking-wide uppercase px-3 py-1 shadow">Sale Pending</span>`;
+            }
+
+            const smsText = encodeURIComponent(`Hi there! I'm interested in buying your "${item.title}" listed for $${item.salePrice}. Is it still available?`);
+            const actionBox = document.getElementById('modal-action-box');
+            
+            if (item.status === 'sold') {
+                actionBox.innerHTML = `<button disabled class="w-full text-center bg-slate-100 text-slate-400 font-semibold py-3 rounded-xl cursor-not-allowed text-sm">Item is Sold</button>`;
+            } else {
+                actionBox.innerHTML = `
+                    <a href="sms:${PHONE_NUMBER}?&body=${smsText}" class="block w-full text-center bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl transition-colors text-sm">
+                        💬 Text to Buy / Offer
+                    </a>
+                    <a href="tel:${PHONE_NUMBER}" class="block w-full text-center bg-slate-900 hover:bg-slate-800 text-white font-semibold py-3 rounded-xl transition-colors text-sm">
+                        📞 Call Seller Directly
+                    </a>
+                `;
+            }
+
+            document.getElementById('product-modal').classList.remove('hidden');
+        };
+
+        window.closeProductPage = () => {
+            document.getElementById('product-modal').classList.add('hidden');
+        };
+
+        window.setCategory = (cat) => { currentCategory = cat; renderFilters(); renderItems(); };
+
+        document.getElementById('toggle-sold').addEventListener('click', () => {
+            hideSold = !hideSold;
+            const bg = document.getElementById('toggle-bg');
+            const dot = document.getElementById('toggle-dot');
+            if (hideSold) {
+                bg.classList.replace('bg-slate-200', 'bg-emerald-600');
+                dot.classList.replace('left-0.5', 'left-3.5');
+            } else {
+                bg.classList.replace('bg-emerald-600', 'bg-slate-200');
+                dot.classList.replace('left-3.5', 'left-0.5');
+            }
+            renderItems();
+        });
+
+        document.getElementById('sort-select').addEventListener('change', renderItems);
+
+        // Run
+        renderFilters();
+        renderItems();
+    </script>
+</body>
+</html>
